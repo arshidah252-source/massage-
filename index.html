@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Messenger</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: sans-serif;
+        }
+        body {
+            background-color: #ffe6e6;
+            color: #b3002d;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page {
+            display: none;
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+        }
+        .page.active {
+            display: block;
+        }
+
+        .auth-box {
+            max-width: 300px;
+            margin: auto;
+            text-align: center;
+            padding: 20px;
+        }
+        .auth-box input {
+            width: 100%;
+            padding: 10px;
+            margin: 6px 0;
+            border-radius: 8px;
+            border: none;
+            background: #ffcccc;
+            color: #b3002d;
+        }
+        .auth-box button {
+            width: 100%;
+            padding: 10px;
+            margin: 6px 0;
+            border-radius: 8px;
+            border: none;
+            background: #ff0066;
+            color: #fff;
+            cursor: pointer;
+        }
+        .auth-box .switch {
+            color: #800020;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .chat-item {
+            background-color: #ffcccc;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+        .chat-item:hover {
+            background-color: #ffb3b3;
+        }
+        .chat-item .name {
+            font-weight: bold;
+            color: #b3002d;
+        }
+        .chat-item .last-msg {
+            color: #800020;
+            font-size: 12px;
+        }
+
+        #chatPage .messages {
+            max-height: 50vh;
+            overflow-y: auto;
+            margin-bottom: 12px;
+        }
+        .message {
+            background-color: #ffcccc;
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin: 4px 0;
+            color: #b3002d;
+        }
+        .message.me {
+            background-color: #ff4d4d;
+            text-align: right;
+            color: #fff;
+        }
+        .message .msg-user {
+            font-weight: bold;
+            font-size: 12px;
+            color: #800020;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 8px;
+        }
+        .input-area input {
+            flex: 1;
+            padding: 8px;
+            border-radius: 8px;
+            border: none;
+            background-color: #ffcccc;
+            color: #b3002d;
+        }
+        .input-area button {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            background-color: #ff0066;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .bottom-nav {
+            display: flex;
+            justify-content: space-around;
+            background-color: #ff4d4d;
+            padding: 10px 0;
+            border-top: 1px solid #cc0000;
+            flex-shrink: 0;
+        }
+        .bottom-nav button {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 14px;
+            cursor: pointer;
+            padding: 4px 12px;
+        }
+        .bottom-nav button.active {
+            color: #ffe6e6;
+            font-weight: bold;
+            border-bottom: 2px solid #ffe6e6;
+        }
+
+        .create-box {
+            background: #ffcccc;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+        .create-box input {
+            padding: 8px;
+            border-radius: 8px;
+            border: none;
+            background: #ffe6e6;
+            color: #b3002d;
+            width: 70%;
+        }
+        .create-box button {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            background: #ff0066;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .profile-info {
+            text-align: center;
+            padding: 20px 0;
+        }
+        .profile-info .avatar {
+            font-size: 60px;
+            margin-bottom: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ========== AUTH PAGE ========== -->
+    <div id="authPage" class="page active">
+        <div class="auth-box">
+            <h2>🐱 Messenger</h2>
+            <input type="text" id="authUsername" placeholder="Choose a username...">
+            <button onclick="register()">Register</button>
+            <div class="switch" onclick="switchToLogin()">Already have an account? Login</div>
+            <div id="authError" style="color:#ff0000; margin-top:10px; display:none;"></div>
+        </div>
+    </div>
+
+    <!-- ========== LOGIN PAGE ========== -->
+    <div id="loginPage" class="page">
+        <div class="auth-box">
+            <h2>🐱 Login</h2>
+            <input type="text" id="loginUsername" placeholder="Your username...">
+            <button onclick="login()">Login</button>
+            <div class="switch" onclick="switchToRegister()">Don't have an account? Register</div>
+            <div id="loginError" style="color:#ff0000; margin-top:10px; display:none;"></div>
+        </div>
+    </div>
+
+    <!-- ========== MAIN APP ========== -->
+    <div id="appPage" class="page" style="display:none;">
+
+        <!-- Chats Page -->
+        <div id="chatsPage" class="page active">
+            <h2 style="margin-bottom: 12px; color:#b3002d;">💬 Chats</h2>
+            
+            <div class="create-box">
+                <input type="text" id="newGroupName" placeholder="New group name...">
+                <button onclick="createGroup()">➕ Create Group</button>
+            </div>
+            <div class="create-box">
+                <input type="text" id="newChannelName" placeholder="New channel name...">
+                <button onclick="createChannel()">📢 Create Channel</button>
+            </div>
+
+            <div id="chatList">
+                <!-- Groups and channels appear here -->
+            </div>
+        </div>
+
+        <!-- Chat Page -->
+        <div id="chatPage" class="page">
+            <h2 id="chatTitle" style="margin-bottom: 12px; color:#b3002d;">💬 Chat</h2>
+            <button onclick="backToChats()" style="background:#ff4d4d;color:#fff;border:none;padding:4px 12px;border-radius:4px;margin-bottom:12px;">← Back</button>
+            <div class="messages" id="chatMessages"></div>
+            <div class="input-area">
+                <input type="text" id="chatInput" placeholder="Type your message...">
+                <button onclick="sendChatMessage()">Send</button>
+            </div>
+        </div>
+
+        <!-- Profile Page -->
+        <div id="profilePage" class="page">
+            <h2 style="margin-bottom: 12px; color:#b3002d;">👤 Profile</h2>
+            <div class="profile-info">
+                <div class="avatar">🐱</div>
+                <h3 id="profileName" style="color:#b3002d;">User</h3>
+                <button onclick="logout()" style="background:#ff4d4d;color:#fff;border:none;padding:8px 20px;border-radius:8px;cursor:pointer;">Logout</button>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <button class="active" onclick="showPage('chatsPage', this)">💬 Chats</button>
+            <button onclick="showPage('profilePage', this)">👤 Profile</button>
+        </div>
+    </div>
+
+    <script>
+        // ============= JSONBIN CONFIG =============
+        const BIN_ID = '6a790240f5f4af5e29000367';
+        const API_KEY = '$2a$10$YJqHMZfdvZ/oBZOz6EoWgexdGklYtIB8Hf2VhmRSujXeWTo4xnGfG';
+
+        // ============= STATE =============
+        let currentUser = localStorage.getItem('currentUser') || null;
+        let users = [];
+        let groups = [];
+        let channels = [];
+        let messages = [];
+        let currentChat = null;
+        let currentChatType = 'group'; // 'group' or 'channel'
+
+        // ============= LOAD DATA FROM JSONBIN =============
+        async function loadData() {
+            try {
+                const res = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
+                    headers: { 'X-Access-Key': API_KEY }
+                });
+                const data = await res.json();
+                users = data.record.users || [];
+                groups = data.record.groups || [];
+                channels = data.record.channels || [];
+                messages = data.record.messages || [];
+            } catch (e) { console.error('Load error:', e); }
+        }
+
+        async function saveData() {
+            try {
+                await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Access-Key': API_KEY
+                    },
+                    body: JSON.stringify({ users, groups, channels, messages })
+                });
+            } catch (e) { console.error('Save error:', e); }
+        }
+
+        // ============= AUTH =============
+        async function register() {
+            const username = document.getElementById('authUsername').value.trim();
+            if (!username) return showError('authError', 'Please enter a username');
+            
+            await loadData();
+            if (users.includes(username)) {
+                return showError('authError', 'Username already taken');
+            }
+            
+            users.push(username);
+            await saveData();
+            currentUser = username;
+            localStorage.setItem('currentUser', username);
+            showApp();
+        }
+
+        async function login() {
+            const username = document.getElementById('loginUsername').value.trim();
+            if (!username) return showError('loginError', 'Please enter your username');
+            
+            await loadData();
+            if (!users.includes(username)) {
+                return showError('loginError', 'User not found');
+            }
+            
+            currentUser = username;
+            localStorage.setItem('currentUser', username);
+            showApp();
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            document.getElementById('appPage').style.display = 'none';
+            document.getElementById('authPage').classList.add('active');
+            document.getElementById('authPage').style.display = 'block';
+            document.getElementById('loginPage').style.display = 'none';
+        }
+
+        function switchToLogin() {
+            document.getElementById('authPage').classList.remove('active');
+            document.getElementById('authPage').style.display = 'none';
+            document.getElementById('loginPage').style.display = 'block';
+            document.getElementById('loginPage').classList.add('active');
+        }
+
+        function switchToRegister() {
+            document.getElementById('loginPage').classList.remove('active');
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('authPage').style.display = 'block';
+            document.getElementById('authPage').classList.add('active');
+        }
+
+        function showError(id, msg) {
+            const el = document.getElementById(id);
+            el.textContent = msg;
+            el.style.display = 'block';
+            setTimeout(() => el.style.display = 'none', 3000);
+        }
+
+        function showApp() {
+            document.getElementById('authPage').style.display = 'none';
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('appPage').style.display = 'block';
+            document.getElementById('appPage').classList.add('active');
+            document.getElementById('profileName').textContent = currentUser;
+            renderChatList();
+        }
+
+        // ============= GROUPS & CHANNELS =============
+        async function createGroup() {
+            const name = document.getElementById('newGroupName').value.trim();
+            if (!name) return alert('Enter a group name');
+            await loadData();
+            if (groups.find(g => g.name === name)) return alert('Group already exists');
+            groups.push({ name, creator: currentUser, members: [currentUser] });
+            await saveData();
+            document.getElementById('newGroupName').value = '';
+            renderChatList();
+        }
+
+        async function createChannel() {
+            const name = document.getElementById('newChannelName').value.trim();
+            if (!name) return alert('Enter a channel name');
+            await loadData();
+            if (channels.find(c => c.name === name)) return alert('Channel already exists');
+            channels.push({ name, creator: currentUser });
+            await saveData();
+            document.getElementById('newChannelName').value = '';
+            renderChatList();
+        }
+
+        function renderChatList() {
+            const container = document.getElementById('chatList');
+            container.innerHTML = '<h3 style="color:#800020; margin:8px 0;">📁 Groups</h3>';
+            groups.forEach(g => {
+                const div = document.createElement('div');
+                div.className = 'chat-item';
+                div.innerHTML = `<div class="name">👥 ${g.name}</div><div class="last-msg">${g.members.length} members</div>`;
+                div.onclick = () => openChat(g.name, 'group');
+                container.appendChild(div);
+            });
+
+            container.innerHTML += '<h3 style="color:#800020; margin:8px 0;">📢 Channels</h3>';
+            channels.forEach(c => {
+                const div = document.createElement('div');
+                div.className = 'chat-item';
+                div.innerHTML = `<div class="name">📢 ${c.name}</div><div class="last-msg">Public channel</div>`;
+                div.onclick = () => openChat(c.name, 'channel');
+                container.appendChild(div);
+            });
+        }
+
+        // ============= CHAT =============
+        function openChat(name, type) {
+            currentChat = name;
+            currentChatType = type;
+            document.getElementById('chatTitle').textContent = '💬 ' + name;
+            showPage('chatPage', document.querySelector('.bottom-nav button.active'));
+            renderMessages();
+        }
+
+        function renderMessages() {
+            const container = document.getElementById('chatMessages');
+            container.innerHTML = '';
+            const chatMessages = messages.filter(m => m.chat === currentChat && m.type === currentChatType);
+            chatMessages.forEach(m => {
+                const div = document.createElement('div');
+                div.className = 'message' + (m.user === currentUser ? ' me' : '');
+                div.innerHTML = `<div class="msg-user">${m.user}</div>${m.text} (${m.time})`;
+                container.appendChild(div);
+            });
+            container.scrollTop = container.scrollHeight;
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text || !currentChat) return;
+
+            await loadData();
+            messages.push({
+                chat: currentChat,
+                type: currentChatType,
+                user: currentUser,
+                text: text,
+                time: new Date().toLocaleTimeString()
+            });
+            await saveData();
+            input.value = '';
+            renderMessages();
+        }
+
+        // ============= NAVIGATION =============
+        function showPage(pageId, btn) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+        }
+
+        function backToChats() {
+            showPage('chatsPage', document.querySelector('.bottom-nav button:first-child'));
+        }
+
+        // ============= INIT =============
+        async function init() {
+            await loadData();
+            if (localStorage.getItem('currentUser')) {
+                const user = localStorage.getItem('currentUser');
+                if (users.includes(user)) {
+                    currentUser = user;
+                    showApp();
+                    return;
+                }
+                localStorage.removeItem('currentUser');
+            }
+            document.getElementById('authPage').style.display = 'block';
+        }
+
+        // Auto-refresh messages every 3 seconds
+        setInterval(async () => {
+            if (currentUser && currentChat) {
+                await loadData();
+                renderMessages();
+            }
+        }, 3000);
+
+        init();
+    </script>
+</body>
+  </html>
